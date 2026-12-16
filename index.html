@@ -148,7 +148,7 @@ function mon(s){const d=dt(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso
 function vAna(){
 const R=rows(per),W=R.filter(r=>r.t),n=W.length;
 const seg=`<div class="seg">${[7,14,30].map(p=>`<button data-a="per" data-v="${p}" class="${per==p?'on':''}">${p} дней</button>`).join('')}</div>`;
-let h=`<div class="top"><h1>Аналитика</h1></div><div style="margin-top:-22px">${seg}<div style="margin:10px 14px 0"><button class="sec" data-a="tg">✈️ Отправить аналитику в Telegram</button></div></div>`;
+let h=`<div class="top"><h1>Аналитика</h1></div><div style="margin-top:-22px">${seg}<div style="margin:10px 14px 0"><button class="sec" data-a="tg">✈️ Отправить аналитику в Telegram (картинкой)</button></div></div>`;
 if(!n)return h+'<div class="card emp">В этом периоде нет учитываемых дней. Запишите еду в дневник — и здесь появятся итоги.</div>'+setts();
 const av={},ag={};MET.forEach(m=>{av[m[0]]=W.reduce((s,r)=>s+r.t[m[0]],0)/n;ag[m[0]]=W.reduce((s,r)=>s+r.g[m[0]],0)/n});
 const kd=W.filter(r=>r.g.kcal>0),ok=kd.filter(r=>st(r.t.kcal,r.g.kcal).n=='ok').length,ks=st(av.kcal,ag.kcal);
@@ -214,18 +214,52 @@ return `<div class="top">${br(1)}<p style="text-align:center;margin:4px 0 0;opac
 (ids.length?`<div class="card" style="margin-top:-18px">${ids.map(i=>`<button class="pr" data-a="plogin" data-v="${i}"><div>👤 ${esc(profs[i].name)}<span>${profs[i].pin?'🔒 вход по коду':'без кода'}</span></div><b>›</b></button>`).join('')}</div>`:'')+
 `<div class="card"${mt}><div class="mh"><h3>${ids.length?'Новый профиль':'Создайте профиль'}</h3></div><div style="display:grid;gap:10px;margin-top:10px"><input id="pn" placeholder="Ваше имя" autocomplete="name"><input id="pp" type="password" inputmode="numeric" maxlength="6" placeholder="Код 4–6 цифр (необязательно)"><button class="pri" data-a="pnew">Создать и войти</button></div>${!ids.length&&S.getItem('kBJUdays')?'<p class="hint" style="margin-top:8px">Данные, уже записанные в этом браузере, сохранятся в вашем первом профиле.</p>':''}</div><div class="card"><p class="hint">Профили разделяют данные разных людей на одном устройстве. Это не интернет-аккаунт: код только закрывает вход в приложение на этом устройстве.</p></div>`}
 function enter(id){pid=id;S.setItem('kBJUpid',id);loadData();sel=today();tab='d';render();scrollTo(0,0)}
-function anaText(){
-const R=rows(per),W=R.filter(r=>r.t),n=W.length;if(!n)return'';
-const A={},G={},r0=Math.round,pc=(v,g)=>g?' ('+st(v,g).s+' '+r0(st(v,g).p)+'%)':'';MET.forEach(m=>{A[m[0]]=W.reduce((s,r)=>s+r.t[m[0]],0)/n;G[m[0]]=W.reduce((s,r)=>s+r.g[m[0]],0)/n});
-let t='👤 '+profs[pid].name+'\n'+fd(R[0].d)+' – '+fd(R[R.length-1].d)+' · учтено дней: '+n+' из '+R.length+'\n\nСреднее в день:\n'+MET.map(m=>m[1]+': '+r0(A[m[0]])+(G[m[0]]?' / '+r0(G[m[0]]):'')+' '+m[2]+pc(A[m[0]],G[m[0]])).join('\n');
-const wk={};W.forEach(r=>{(wk[mon(r.d)]=wk[mon(r.d)]||[]).push(r)});
-t+='\n\nПо неделям (ккал в день):\n'+Object.keys(wk).sort().map(k=>{const l=wk[k],c=l.length,e=dt(k);e.setDate(e.getDate()+6);const a=l.reduce((s,r)=>s+r.t.kcal,0)/c,g=l.reduce((s,r)=>s+r.g.kcal,0)/c;return fd(k)+'–'+fd(iso(e))+': '+r0(a)+(g?' / '+r0(g):'')+pc(a,g)+', дней '+c}).join('\n');
-t+='\n\nПо дням:\n'+W.map(r=>fd(r.d)+': '+r0(r.t.kcal)+(r.g.kcal?' / '+r0(r.g.kcal)+pc(r.t.kcal,r.g.kcal):'')+' ккал · Б '+r0(r.t.protein)+' Ж '+r0(r.t.fat)+' У '+r0(r.t.carb)).join('\n');
-return t}
-function tg(){const t=anaText();if(!t)return toast('Нет данных за период');
-try{navigator.clipboard.writeText(t)}catch(e){}
-const w=window.open('https://t.me/share/url?url='+encodeURIComponent('📊 Мой рацион by Tftl — аналитика')+'&text='+encodeURIComponent(t),'_blank');
-if(!w)toast('Текст скопирован. Вставьте его в Telegram')}
+function anaImg(){
+const R=rows(per),W=R.filter(r=>r.t),n=W.length;if(!n)return null;
+const A={},G={},r0=Math.round,fy=d=>fd(d)+'.'+d.slice(0,4);MET.forEach(m=>{A[m[0]]=W.reduce((s,r)=>s+r.t[m[0]],0)/n;G[m[0]]=W.reduce((s,r)=>s+r.g[m[0]],0)/n});
+const wk={};W.forEach(r=>{(wk[mon(r.d)]=wk[mon(r.d)]||[]).push(r)});const wks=Object.keys(wk).sort().reverse();
+const CW=1080,M=40,IW=CW-2*M,H=220+24+210+16+56+450+24+(100+wks.length*140)+24+(100+n*64)+44;
+const c=document.createElement('canvas');c.width=CW;c.height=H;const x=c.getContext('2d');
+const F='"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',C={ok:'#3f8a2c',un:'#d9961a',ov:'#d2453a',no:'#9aa595'},LB={ok:'в норме',un:'недобор',ov:'перебор',no:'нет цели'},INK='#1d2a1a',MU='#657160';
+const rr=(a,b,w,h,r,f)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.fillStyle=f;x.fill()};
+const tx=(t,a,b,sz,col,al,wt)=>{x.font=(wt||400)+' '+sz+'px '+F;x.fillStyle=col;x.textAlign=al||'left';x.fillText(t,a,b)};
+const pill=(k,xr,yt)=>{x.font='600 22px '+F;const t=LB[k],w=x.measureText(t).width+32;rr(xr-w,yt,w,36,18,C[k]+'26');tx(t,xr-w/2,yt+26,22,C[k],'center',600)};
+const bar=(a,b,w,p,col)=>{rr(a,b,w,14,7,'#e3eedc');if(p>0)rr(a,b,Math.max(14,w*Math.min(100,p)/100),14,7,col)};
+x.fillStyle='#f1f5ee';x.fillRect(0,0,CW,H);
+const g0=x.createLinearGradient(0,0,CW,220);g0.addColorStop(0,'#3f8a2c');g0.addColorStop(1,'#2f6b20');x.fillStyle=g0;x.fillRect(0,0,CW,220);
+tx('Мой рацион',M,96,64,'#fff','left',800);tx('by Tftl',M+4,148,34,'rgba(255,255,255,.9)','left','italic 400');
+tx(profs[pid].name,CW-M,82,32,'#fff','right',700);tx(fy(R[0].d)+' – '+fy(R[R.length-1].d),CW-M,128,26,'rgba(255,255,255,.88)','right');tx('учтено дней: '+n+' из '+R.length,CW-M,166,26,'rgba(255,255,255,.88)','right');
+let y=244;const tw=(IW-48)/4;
+MET.forEach((m,i)=>{const a=A[m[0]],g=G[m[0]],s=st(a,g),px=M+i*(tw+16);rr(px,y,tw,210,24,'#fff');
+tx(m[1],px+20,y+40,24,MU,'left',600);tx(String(r0(a)),px+20,y+100,52,INK,'left',800);tx(g?'цель '+r0(g)+' '+m[2]:'цель не задана',px+20,y+136,22,MU);
+bar(px+20,y+154,tw-40,g?s.p:0,C[s.n]);tx(g?r0(s.p)+'% · '+LB[s.n]:'',px+20,y+196,22,C[s.n],'left',700)});
+y+=226;const kd=W.filter(r=>r.g.kcal>0),ok=kd.filter(r=>st(r.t.kcal,r.g.kcal).n=='ok').length;
+tx('Среднее в день · дней в норме по калориям: '+(kd.length?ok+' из '+kd.length:'—')+' · допуск ±'+tol+'%',M+4,y+30,26,INK,'left',600);y+=56;
+rr(M,y,IW,450,28,'#fff');tx('Калории по дням',M+28,y+58,32,INK,'left',700);
+let lx=M+28;[['ok','норма'],['un','недобор'],['ov','перебор']].forEach(a=>{rr(lx,y+84,18,18,4,C[a[0]]);tx(a[1],lx+26,y+100,22,MU);lx+=26+x.measureText(a[1]).width+28});rr(lx,y+92,30,4,2,INK);tx('цель',lx+38,y+100,22,MU);
+const px0=M+28+60,pw=IW-56-60,cy0=y+130,ch=270,mxv=Math.max(1,...R.map(r=>r.g.kcal*(1+tol/100)*1.05),...R.map(r=>r.t?r.t.kcal:0))*1.08,yy=v=>cy0+ch*(1-v/mxv),bw=pw/R.length;
+for(let i=0;i<=4;i++){const v=mxv*i/4;rr(px0,yy(v)-1,pw,2,1,'#e3e9df');tx(String(r0(v)),px0-10,yy(v)+7,20,MU,'right')}
+R.forEach((r,i)=>{const bx=px0+i*bw;if(r.t){const v=r.t.kcal,s=st(v,r.g.kcal);rr(bx+bw*.18,yy(v),bw*.64,Math.max(4,yy(0)-yy(v)),Math.min(8,bw*.2),C[s.n]);if(R.length<=14)tx(String(r0(v)),bx+bw/2,yy(v)-8,20,INK,'center',600)}
+if(r.g.kcal>0)rr(bx,yy(r.g.kcal)-2,bw,4,2,INK);if(i%Math.ceil(R.length/8)==0)tx(fd(r.d),bx+bw/2,cy0+ch+34,20,MU,'center')});
+y+=474;rr(M,y,IW,100+wks.length*140,28,'#fff');tx('По неделям',M+28,y+58,32,INK,'left',700);
+wks.forEach((k,i)=>{const l=wk[k],c2=l.length,e=dt(k);e.setDate(e.getDate()+6);const av=q=>l.reduce((s,r)=>s+r.t[q],0)/c2,gv=q=>l.reduce((s,r)=>s+r.g[q],0)/c2,a=av('kcal'),g=gv('kcal'),s=st(a,g),ry=y+90+i*140,gd=l.filter(r=>r.g.kcal>0),o2=gd.filter(r=>st(r.t.kcal,r.g.kcal).n=='ok').length;
+if(i)rr(M+28,ry-6,IW-56,2,1,'#e3e9df');
+tx(fd(k)+' – '+fd(iso(e)),M+28,ry+34,30,INK,'left',700);tx(r0(a)+(g?' / '+r0(g):'')+' ккал',CW-M-28,ry+36,34,C[s.n],'right',800);
+tx('дней: '+c2+(gd.length?' · в норме '+o2+' из '+gd.length:''),M+28,ry+72,24,MU);pill(s.n,CW-M-28,ry+44);bar(M+28,ry+88,IW-56,g?s.p:0,C[s.n]);
+tx(['protein','fat','carb'].map((q,j)=>'БЖУ'[j]+' '+r0(av(q))+(gv(q)?' / '+r0(gv(q)):'')).join('   ·   '),M+28,ry+126,24,MU)});
+y+=124+wks.length*140;rr(M,y,IW,100+n*64,28,'#fff');tx('По дням',M+28,y+58,32,INK,'left',700);
+W.slice().reverse().forEach((r,i)=>{const s=st(r.t.kcal,r.g.kcal),ry=y+90+i*64;if(i)rr(M+28,ry-4,IW-56,1,0.5,'#e3e9df');
+tx(fd(r.d),M+28,ry+36,28,INK,'left',700);tx(r0(r.t.kcal)+(r.g.kcal?' / '+r0(r.g.kcal):'')+' ккал',M+130,ry+36,26,INK,'left',600);
+bar(M+410,ry+22,150,r.g.kcal?s.p:0,C[s.n]);tx('Б '+r0(r.t.protein)+'  Ж '+r0(r.t.fat)+'  У '+r0(r.t.carb),M+590,ry+34,22,MU);pill(s.n,CW-M-28,ry+6)});
+tx('Мой рацион by Tftl · '+fy(today()),CW/2,H-16,22,MU,'center');
+return c}
+let imgB=null;
+function tgPrev(){const c=anaImg();if(!c)return toast('Нет данных за период');
+c.toBlob(b=>{imgB=b;sheet('<h3>Картинка аналитики</h3><img src="'+c.toDataURL('image/png')+'" alt="Аналитика" style="width:100%;border-radius:14px;border:1px solid var(--ln)"><button class="pri" data-a="shimg">✈️ Отправить в Telegram</button><button class="sec" data-a="svimg">Сохранить картинку</button><button class="sec" data-a="x">Закрыть</button>')},'image/png')}
+function svImg(){const a=document.createElement('a');a.href=URL.createObjectURL(imgB);a.download='ration-analytics-'+today()+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},1500)}
+async function shImg(){if(!imgB)return;const f=new File([imgB],'ration-analytics-'+today()+'.png',{type:'image/png'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Мой рацион — аналитика'});return}catch(e){if(e&&e.name=='AbortError')return}}
+svImg();toast('Картинка сохранена. Отправьте её в Telegram из галереи или папки «Загрузки»')}
 let ty=null;const shEl=$('#sh');
 shEl.addEventListener('touchstart',e=>{ty=e.target.closest('.shh')?e.touches[0].clientY:null},{passive:true});
 shEl.addEventListener('touchmove',e=>{if(ty==null)return;const d=e.touches[0].clientY-ty;shEl.style.transform=d>0?'translateY('+d+'px)':''},{passive:true});
@@ -249,7 +283,7 @@ else if(a=='delp'){const k=curP,p=prods[k];delete prods[k];sv();closeS();render(
 else if(a=='per'){per=+v;render()}else if(a=='met'){mk=v;render()}
 else if(a=='tol'){tol=+v;sv();render()}
 else if(a=='bar'){const r=rows(per)[+v],m=MET.find(m=>m[0]==mk),g=r.g[mk],s=st(r.t?r.t[mk]:0,g);$('#bi').textContent=fd(r.d)+': '+m[1]+' '+Math.round(r.t[mk])+' '+m[2]+(g?' · цель '+g+' · '+s.s+' '+Math.round(s.p)+'%':' · цель не задана')}
-else if(a=='web')webSearch();else if(a=='wpick')wpick(+v);else if(a=='tg')tg();
+else if(a=='web')webSearch();else if(a=='wpick')wpick(+v);else if(a=='tg')tgPrev();else if(a=='shimg')shImg();else if(a=='svimg'){svImg();toast('Картинка сохранена')}
 else if(a=='fold'){const m=b.dataset.m;col[m]=!col[m];sv();render()}
 else if(a=='prof')sheet('<h3>👤 '+esc(profs[pid].name)+'</h3><p class="hint">Данные профиля хранятся только на этом устройстве.</p><button class="sec" data-a="plogout">Сменить профиль / выйти</button><button class="sec" data-a="x">Закрыть</button>');
 else if(a=='plogout'){closeS();pid='';S.setItem('kBJUpid','');render();scrollTo(0,0)}
